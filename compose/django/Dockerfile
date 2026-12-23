@@ -67,5 +67,9 @@ RUN addgroup --system django \
 USER django
 
 ENV ENVIRONMENT=${ENVIRONMENT}
+ENV DJANGO_SETTINGS_MODULE=config.settings.${ENVIRONMENT}
 
 ENTRYPOINT ["/entrypoint"]
+
+EXPOSE 8000
+CMD ["/start"]
