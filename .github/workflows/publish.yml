@@ -2,28 +2,36 @@ name: Publish image
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
-permissions: { contents: read, packages: write }
+permissions:
+  contents: read
+  packages: write
+
 concurrency: publish-image
 
 jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     uses: docker/github-builder/.github/workflows/build.yml@d05aa2abdc70e01efba93e917b2f135d31e5151e # v1.22.0
+
     with:
-      output: image
-      push: true
-      sign: 'false'
       platforms: linux/amd64
       file: ./compose/django/Dockerfile
       build-args: ENVIRONMENT=production
+
+      output: image
+      push: true
+      sign: 'false'
+
       set-meta-labels: true
       meta-images: ghcr.io/${{ github.repository }}
       meta-tags: |
-        type=raw,value=production
-        type=raw,value=${{ github.sha }}
+        production
+        ${{ github.sha }}
+
     secrets:
       registry-auths: |
         - registry: ghcr.io
