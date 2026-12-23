@@ -15,20 +15,33 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/scriptogre/functional-chatbots
     steps:
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          platforms: linux/amd64
+          file: ./compose/django/Dockerfile
+          build-args: ENVIRONMENT=production
+          load: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+      - name: Smoke test
+        run: >-
+          docker run --rm --network none --entrypoint python
+          -e DJANGO_SECRET_KEY=test -e GROQ_API_KEY=test
+          "$IMAGE:$GITHUB_SHA"
+          manage.py check
+
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          platforms: linux/amd64
-          file: ./compose/django/Dockerfile
-          build-args: ENVIRONMENT=production
-          push: true
-          tags: |
-            ghcr.io/scriptogre/functional-chatbots:production
-            ghcr.io/scriptogre/functional-chatbots:${{ github.sha }}
-          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+      - name: Publish tested image
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:production"
+          docker push "$IMAGE:production"
